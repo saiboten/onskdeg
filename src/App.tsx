@@ -42,17 +42,31 @@ const App = () => {
     isError,
   } = useQuery(settingsQuery(uid || ""));
 
-  const theme = !uid
-    ? "dark"
-    : settings?.festivitasThemesEnabled
-      ? "christmas"
-      : settings?.darkMode
-        ? "dark"
-        : "light";
+  // undefined while auth or settings are loading: keep the theme that
+  // index.html restored from localStorage instead of flashing the default.
+  const theme = !uidResolved
+    ? undefined
+    : !uid
+      ? "dark"
+      : isLoading
+        ? undefined
+        : settings?.festivitasThemesEnabled
+          ? "christmas"
+          : settings?.darkMode
+            ? "dark"
+            : "light";
 
   useLayoutEffect(() => {
+    if (!theme) return;
     document.documentElement.dataset.theme = theme;
-  }, [theme]);
+    // Only remember a signed-in user's choice; the login page is always dark.
+    if (!uid) return;
+    try {
+      localStorage.setItem("theme", theme);
+    } catch {
+      // Storage can be unavailable (private mode); the flash is then harmless.
+    }
+  }, [theme, uid]);
 
   useEffect(() => {
     firebase.auth().onAuthStateChanged(function (user) {

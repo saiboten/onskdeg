@@ -2,6 +2,14 @@
 <html lang="en">
   <head>
     <meta charset="utf-8">
+    <script>
+      // Apply the last used theme before first paint to avoid a flash of the
+      // default theme while auth and settings load. App.tsx keeps it updated.
+      try {
+        var t = localStorage.getItem("theme");
+        if (t) document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <meta name="theme-color" content="#000000">
     <link rel="manifest" href="/manifest.json">
