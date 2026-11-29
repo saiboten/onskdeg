@@ -11,7 +11,7 @@ import { useUser } from "../../hooks/useUser";
 import { invalidate } from "../../queryClient";
 import { format } from "date-fns";
 import { nb } from "date-fns/locale";
-import { PageHeader, Panel } from "../common/Page";
+import { EmptyState, PageHeader, Panel } from "../common/Page";
 import { displayUrl, displayWishName, formatPrice } from "../../util/format";
 import { enrichWishFromLink } from "../../services/wishFromLink";
 import { getOgData } from "../../util/getOgData";
@@ -54,7 +54,7 @@ export function YourWishDetails() {
 
   const { user } = useUser(uid ?? "");
 
-  const { wish } = useWish(user?.uid || "?", wishid ?? "");
+  const { wish, isLoading } = useWish(user?.uid || "?", wishid ?? "");
   const { user: suggestedByUser } = useUser(wish?.suggestedBy || "");
   const { questions } = useQuestions(wishid ?? "");
   const { user: giver } = useUser(wish?.receivedFrom || "");
@@ -75,7 +75,16 @@ export function YourWishDetails() {
   }
 
   if (wish == null) {
-    return <Loading />;
+    // The user lookup decides whose wishes to load, so wait for it too.
+    return isLoading || !user ? (
+      <Loading />
+    ) : (
+      <Container>
+        <EmptyState title="Ønsket finnes ikke lenger">
+          <p>Det kan ha blitt slettet.</p>
+        </EmptyState>
+      </Container>
+    );
   }
 
   const { name, description: wishDescription, link, price, date } = wish;

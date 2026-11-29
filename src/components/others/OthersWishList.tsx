@@ -75,6 +75,7 @@ export const OthersWishList = ({ myUid }: { myUid: string }) => {
         isSuggestion: true,
         suggestedBy: myUid,
         user: uid ?? "",
+        wishId: docRef.id,
         date: firebase.firestore.Timestamp.now(),
       });
 

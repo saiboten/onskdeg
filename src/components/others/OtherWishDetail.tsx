@@ -12,7 +12,7 @@ import {
   borderButton,
   filledButton,
 } from "../common/Button";
-import { PageHeader, Panel, Section } from "../common/Page";
+import { EmptyState, PageHeader, Panel, Section } from "../common/Page";
 import { displayUrl, displayWishName, formatPrice } from "../../util/format";
 import { cn } from "../../util/cn";
 import { togglePurchase } from "./OtherWish";
@@ -37,7 +37,7 @@ interface Params {
 
 export function OtherWishDetail({ myUid }: { myUid: string }) {
   const { uid, wishid } = useParams<Params>();
-  const { wish } = useWish(uid ?? "", wishid ?? "");
+  const { wish, isLoading } = useWish(uid ?? "", wishid ?? "");
   const { purchase } = usePurchase(wishid ?? "");
   const { questions } = useQuestions(wishid ?? "");
   const [showPurchaser, setShowPurchaser] = useState(false);
@@ -62,7 +62,15 @@ export function OtherWishDetail({ myUid }: { myUid: string }) {
   };
 
   if (!wish) {
-    return <Loading />;
+    return isLoading ? (
+      <Loading />
+    ) : (
+      <Container>
+        <EmptyState title="Ønsket finnes ikke lenger">
+          <p>Det kan ha blitt slettet.</p>
+        </EmptyState>
+      </Container>
+    );
   }
 
   const isTaken = !!purchase?.checked;

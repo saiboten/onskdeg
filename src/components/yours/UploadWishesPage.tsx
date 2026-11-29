@@ -131,6 +131,7 @@ export const UploadWishesPage = ({ uid }: Props) => {
             isSuggestion: false,
             user: selectedUser,
             wish: wishName,
+            wishId: newWishRef.id,
             date: firebase.firestore.Timestamp.now(),
           });
 

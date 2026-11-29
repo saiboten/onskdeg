@@ -97,6 +97,8 @@ export type NewsEntryType = {
   user: string;
   suggestedBy?: string;
   wish?: string;
+  /** Id of the wish this entry is about. Missing on old entries. */
+  wishId?: string;
   isSuggestion: boolean;
   date: firebase.firestore.Timestamp;
 };

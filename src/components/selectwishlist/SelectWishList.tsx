@@ -50,18 +50,33 @@ const MemberGrid = ({ members, uid }: { members: string[]; uid: string }) => {
   );
 };
 
-const NewsFeedEntry = ({
-  user: uid,
-  wish,
-  isSuggestion,
-  suggestedBy,
-  date,
-}: NewsEntryType) => {
-  const { user } = useUser(uid);
-  const { user: suggestedByUser } = useUser(suggestedBy || "");
+const newsEntryLink = (
+  { user, wishId, isSuggestion }: NewsEntryType,
+  myUid: string,
+  myChildren: string[],
+) => {
+  const isMine = user === myUid || myChildren.includes(user);
+  // Suggestions for you (or your child) are a secret, so don't link to them.
+  if (isMine && isSuggestion) return undefined;
+  if (isMine) return wishId ? `/wish/${user}/${wishId}` : "/";
+  return wishId ? `/other/${user}/${wishId}` : `/other/${user}`;
+};
 
-  return (
-    <li className="flex items-start gap-12 py-10 [&+&]:[border-top:1px_solid_var(--color-secondary-dark)]">
+const NewsFeedEntry = ({
+  entry,
+  myUid,
+}: {
+  entry: NewsEntryType;
+  myUid: string;
+}) => {
+  const { user: uid, wish, isSuggestion, suggestedBy, date } = entry;
+  const { user } = useUser(uid);
+  const { user: me } = useUser(myUid);
+  const { user: suggestedByUser } = useUser(suggestedBy || "");
+  const to = newsEntryLink(entry, myUid, me?.childs ?? []);
+
+  const content = (
+    <>
       <Avatar
         name={isSuggestion ? suggestedByUser?.name : user?.name}
         className="h-32 w-32 text-[1.2rem]"
@@ -84,6 +99,22 @@ const NewsFeedEntry = ({
           {formatDistanceToNow(date.toDate(), { addSuffix: true, locale: nb })}
         </p>
       </div>
+      {to && <ChevronRight size={18} className="mt-6 shrink-0 opacity-50" />}
+    </>
+  );
+
+  return (
+    <li className="[&+&]:[border-top:1px_solid_var(--color-secondary-dark)]">
+      {to ? (
+        <RouterLink
+          to={to}
+          className="-mx-8 flex items-start gap-12 rounded-[10px] px-8 py-10 text-text no-underline transition-colors hover:bg-secondary-dark"
+        >
+          {content}
+        </RouterLink>
+      ) : (
+        <div className="flex items-start gap-12 py-10">{content}</div>
+      )}
     </li>
   );
 };
@@ -131,7 +162,8 @@ export const GroupUsers = ({
               {newsFeed.map((props) => (
                 <NewsFeedEntry
                   key={`${props.date?.seconds}-${props.wish || ""}`}
-                  {...props}
+                  entry={props}
+                  myUid={uid}
                 />
               ))}
             </ul>

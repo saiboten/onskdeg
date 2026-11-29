@@ -122,6 +122,7 @@ export const YourWishList = ({ uid, firebaseUser }: Props) => {
         isSuggestion: false,
         user: activeTab,
         wish: data?.title || newWish,
+        wishId: newWishRef.id,
         date: firebase.firestore.Timestamp.now(),
       });
 

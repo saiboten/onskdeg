@@ -79,6 +79,7 @@ export const YourChild = ({ child, myUid }: Props) => {
         isSuggestion: false,
         user: child.uid,
         wish: data?.title || newWish,
+        wishId: newWishRef.id,
         date: firebase.firestore.Timestamp.now(),
       });
 
