@@ -129,4 +129,13 @@ export interface Kohort {
   members: string[];
   invites: string[];
   newsFeed?: NewsEntryType[];
+  /**
+   * Secret Santa: members of the same exclusion group never draw each other
+   * (e.g. a couple). Stored as maps since Firestore can't nest arrays.
+   */
+  secretSantaExclusions?: SecretSantaExclusion[];
+}
+
+export interface SecretSantaExclusion {
+  members: string[];
 }

@@ -1,16 +1,24 @@
 import { useState } from "react";
 import { format } from "date-fns";
 import { nb } from "date-fns/locale";
-import { Gift } from "lucide-react";
+import { Gift, Plus, Trash2 } from "lucide-react";
 import { useSecretSanta } from "../../hooks/useSecretSanta";
 import { useUser } from "../../hooks/useUser";
 import {
   cancelSecretSanta,
+  ImpossibleDrawError,
+  saveExclusions,
   secretSantaEndDate,
   startSecretSanta,
 } from "../../services/secretSanta";
-import { Kohort } from "../../types/types";
-import { BorderButton, Button, DangerButton } from "../common/Button";
+import { Kohort, SecretSantaExclusion } from "../../types/types";
+import { cn } from "../../util/cn";
+import {
+  BorderButton,
+  Button,
+  DangerButton,
+  IconButton,
+} from "../common/Button";
 import { Checkbox } from "../common/Checkbox";
 import { Avatar, Divided, Panel, Section } from "../common/Page";
 import Spinner from "../common/Spinner";
@@ -53,6 +61,153 @@ const ParticipantName = ({ uid }: { uid: string }) => {
 
 const formatEnd = (date: Date) => format(date, "d. MMMM yyyy", { locale: nb });
 
+const PersonChip = ({
+  uid,
+  selected,
+  onClick,
+}: {
+  uid: string;
+  selected: boolean;
+  onClick: () => void;
+}) => {
+  const { user } = useUser(uid);
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onClick}
+      className={cn(
+        "inline-flex cursor-pointer items-center gap-6 rounded-full border-2 px-10 py-4 text-[1.3rem] text-text transition-colors",
+        selected
+          ? "border-secondary bg-secondary"
+          : "border-secondary-dark bg-primary-dark hover:border-secondary",
+      )}
+    >
+      <Avatar name={user?.name} className="h-20 w-20 text-[0.9rem]" />
+      {user?.name || "Ukjent bruker"}
+    </button>
+  );
+};
+
+/**
+ * Lets the admin mark groups of people (e.g. couples) who must not draw
+ * each other. Saved on the group right away, so they're kept for redraws.
+ */
+const Exclusions = ({
+  kohortId,
+  members,
+  exclusions,
+}: {
+  kohortId: string;
+  members: string[];
+  exclusions: SecretSantaExclusion[];
+}) => {
+  const [adding, setAdding] = useState<Set<string> | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  // People who left the group are hidden; groups left with under two
+  // members no longer do anything.
+  const visible = exclusions
+    .map((e, index) => ({
+      index,
+      members: e.members.filter((m) => members.includes(m)),
+    }))
+    .filter((e) => e.members.length >= 2);
+
+  async function save(next: SecretSantaExclusion[]) {
+    setSaving(true);
+    setError("");
+    try {
+      await saveExclusions(kohortId, next);
+      setAdding(null);
+    } catch (e) {
+      console.error("Saving Secret Santa exclusions failed", e);
+      setError("Kunne ikke lagre. Prøv igjen.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-10 border-t border-secondary-dark pt-16">
+      <div>
+        <p className="font-semibold">Kan ikke trekke hverandre</p>
+        <p className="text-[1.3rem] opacity-70">
+          F.eks. et par eller søsken. Personer i samme gruppe trekker aldri
+          hverandre.
+        </p>
+      </div>
+
+      {visible.length > 0 && (
+        <ul className="flex list-none flex-col gap-8">
+          {visible.map(({ index, members: group }) => (
+            <li
+              key={index}
+              className="flex items-center gap-8 rounded-[12px] bg-primary-dark p-8"
+            >
+              <div className="flex min-w-0 flex-1 flex-wrap gap-6">
+                {group.map((uid) => (
+                  <ParticipantName key={uid} uid={uid} />
+                ))}
+              </div>
+              <IconButton
+                aria-label="Fjern gruppe"
+                disabled={saving}
+                onClick={() =>
+                  save(exclusions.filter((_, i) => i !== index))
+                }
+              >
+                <Trash2 size={18} />
+              </IconButton>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {adding ? (
+        <div className="flex flex-col gap-10 rounded-[12px] bg-primary-dark p-12">
+          <p className="text-[1.4rem]">Velg hvem som hører sammen:</p>
+          <div className="flex flex-wrap gap-6">
+            {members.map((uid) => (
+              <PersonChip
+                key={uid}
+                uid={uid}
+                selected={adding.has(uid)}
+                onClick={() => {
+                  const next = new Set(adding);
+                  if (next.has(uid)) next.delete(uid);
+                  else next.add(uid);
+                  setAdding(next);
+                }}
+              />
+            ))}
+          </div>
+          <div className="flex flex-wrap justify-end gap-10">
+            <BorderButton onClick={() => setAdding(null)}>Avbryt</BorderButton>
+            <Button
+              disabled={saving || adding.size < 2}
+              onClick={() =>
+                save([...exclusions, { members: [...adding] }])
+              }
+            >
+              {saving ? <Spinner /> : "Lagre gruppe"}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div>
+          <BorderButton onClick={() => setAdding(new Set())}>
+            <Plus size={18} />
+            Legg til gruppe
+          </BorderButton>
+        </div>
+      )}
+      {error && <p className="text-[1.4rem] text-negative">{error}</p>}
+    </div>
+  );
+};
+
 export const SecretSantaAdmin = ({
   kohort,
   kohortId,
@@ -63,6 +218,7 @@ export const SecretSantaAdmin = ({
   const { draw, unavailable } = useSecretSanta(kohortId);
   // Members still in the group; a redraw starts from the current participants.
   const members = kohort.members;
+  const exclusions = kohort.secretSantaExclusions ?? [];
   const [picking, setPicking] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set(members));
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -87,7 +243,11 @@ export const SecretSantaAdmin = ({
       setConfirmCancel(false);
     } catch (e) {
       console.error("Secret Santa failed", e);
-      setError("Noe gikk galt. Prøv igjen.");
+      setError(
+        e instanceof ImpossibleDrawError
+          ? "Det går ikke å trekke med disse gruppene. Fjern en gruppe eller ta med flere deltakere."
+          : "Noe gikk galt. Prøv igjen.",
+      );
     } finally {
       setSaving(false);
     }
@@ -134,6 +294,11 @@ export const SecretSantaAdmin = ({
                 />
               ))}
             </Divided>
+            <Exclusions
+              kohortId={kohortId}
+              members={members}
+              exclusions={exclusions}
+            />
             <div className="flex flex-wrap items-center justify-end gap-10">
               <span className="mr-auto text-[1.4rem] opacity-70">
                 {selectedMembers.length < 2
@@ -156,6 +321,7 @@ export const SecretSantaAdmin = ({
                         admin: kohort.admin,
                       },
                       selectedMembers,
+                      exclusions,
                     ),
                   )
                 }
