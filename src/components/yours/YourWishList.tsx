@@ -207,7 +207,7 @@ export const YourWishList = ({ uid, firebaseUser }: Props) => {
             to={isMe ? "/received" : `/received?tab=${activeTab}`}
           >
             <PartyPopper size={16} />
-            Har fått
+            {isMe ? "Se dine gaver" : "Se mottatte gaver"}
           </UnstyledLink>
         }
       />
