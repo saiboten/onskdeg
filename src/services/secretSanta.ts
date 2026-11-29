@@ -97,6 +97,15 @@ export function drawCircle(
   return pairs;
 }
 
+/** Saves the group's expected sum (free text) shown to every Secret Santa. */
+export async function saveBudget(groupId: string, budget: string) {
+  await db()
+    .collection("groups")
+    .doc(groupId)
+    .update({ secretSantaBudget: budget.trim() });
+  await invalidate(["groups", groupId]);
+}
+
 /** Saves the group's exclusion groups, dropping ones with under 2 members. */
 export async function saveExclusions(
   groupId: string,

@@ -134,6 +134,8 @@ export interface Kohort {
    * (e.g. a couple). Stored as maps since Firestore can't nest arrays.
    */
   secretSantaExclusions?: SecretSantaExclusion[];
+  /** Secret Santa: free text on what to spend, e.g. "Rundt 300 kr". */
+  secretSantaBudget?: string;
 }
 
 export interface SecretSantaExclusion {

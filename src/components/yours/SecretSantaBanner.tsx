@@ -4,11 +4,14 @@ import { ChevronRight } from "lucide-react";
 import { Link as RouterLink } from "react-router-dom";
 import { useMySecretSantas } from "../../hooks/useSecretSanta";
 import { useUser } from "../../hooks/useUser";
+import { useKohort } from "../../hooks/useKohort";
 import { SecretSantaAssignment } from "../../types/types";
 import { Avatar, Panel } from "../common/Page";
 
 const Assignment = ({ assignment }: { assignment: SecretSantaAssignment }) => {
   const { user } = useUser(assignment.receiver);
+  const { kohort } = useKohort(assignment.groupId);
+  const budget = kohort.secretSantaBudget?.trim();
   return (
     <Panel className="mb-16 p-0 sm:p-0 shadow-[inset_0_0_0_2px_var(--color-secondary)]">
       <RouterLink
@@ -29,6 +32,11 @@ const Assignment = ({ assignment }: { assignment: SecretSantaAssignment }) => {
               </>
             )}
           </span>
+          {budget && (
+            <span className="block text-[1.4rem] wrap-break-word">
+              Forventet sum: <strong>{budget}</strong>
+            </span>
+          )}
           <span className="block text-[1.3rem] opacity-70">
             Se ønskelisten · Gjelder til{" "}
             {format(assignment.endsAt.toDate(), "d. MMMM", { locale: nb })}

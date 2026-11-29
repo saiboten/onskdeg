@@ -7,6 +7,7 @@ import { useUser } from "../../hooks/useUser";
 import {
   cancelSecretSanta,
   ImpossibleDrawError,
+  saveBudget,
   saveExclusions,
   secretSantaEndDate,
   startSecretSanta,
@@ -22,6 +23,7 @@ import {
 import { Checkbox } from "../common/Checkbox";
 import { Avatar, Divided, Panel, Section } from "../common/Page";
 import Spinner from "../common/Spinner";
+import { StyledInput } from "../common/StyledInput";
 
 const MemberToggle = ({
   uid,
@@ -86,6 +88,70 @@ const PersonChip = ({
       <Avatar name={user?.name} className="h-20 w-20 text-[0.9rem]" />
       {user?.name || "Ukjent bruker"}
     </button>
+  );
+};
+
+/** Free text on what to spend, shown to every Secret Santa in the group. */
+const Budget = ({
+  kohortId,
+  budget,
+}: {
+  kohortId: string;
+  budget: string;
+}) => {
+  const [value, setValue] = useState(budget);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState("");
+  const changed = value.trim() !== budget;
+
+  async function save() {
+    setSaving(true);
+    setError("");
+    try {
+      await saveBudget(kohortId, value);
+      setSaved(true);
+    } catch (e) {
+      console.error("Saving Secret Santa budget failed", e);
+      setError("Kunne ikke lagre. Prøv igjen.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form
+      className="flex flex-col gap-8"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (changed) save();
+      }}
+    >
+      <label htmlFor="secret-santa-budget" className="font-semibold">
+        Forventet sum
+      </label>
+      <div className="flex flex-wrap gap-10">
+        <StyledInput
+          id="secret-santa-budget"
+          value={value}
+          maxLength={200}
+          placeholder="F.eks. rundt 300 kr"
+          onChange={(e) => {
+            setValue(e.target.value);
+            setSaved(false);
+          }}
+        />
+        <Button type="submit" disabled={saving || !changed}>
+          {saving ? <Spinner /> : "Lagre"}
+        </Button>
+      </div>
+      <p className="text-[1.3rem] opacity-70">
+        {saved && !changed
+          ? "Lagret. Alle nissene ser dette på forsiden."
+          : "Vises for alle nissene sammen med hvem de skal gi til."}
+      </p>
+      {error && <p className="text-[1.4rem] text-negative">{error}</p>}
+    </form>
   );
 };
 
@@ -277,6 +343,8 @@ export const SecretSantaAdmin = ({
       }
     >
       <Panel className="flex flex-col gap-16">
+        <Budget kohortId={kohortId} budget={kohort.secretSantaBudget ?? ""} />
+        <div className="border-t border-secondary-dark" />
         {showPicker ? (
           <>
             <Divided>
