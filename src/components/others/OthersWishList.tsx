@@ -1,3 +1,4 @@
+import { NEWS_FEED_LENGTH } from "../../constants";
 import React, { useState } from "react";
 
 import { Container } from "../common/Container";
@@ -80,7 +81,7 @@ export const OthersWishList = ({ myUid }: { myUid: string }) => {
       });
 
       await groupRef.update({
-        newsFeed: newsFeed?.slice(0, 5) ?? [],
+        newsFeed: newsFeed?.slice(0, NEWS_FEED_LENGTH) ?? [],
       });
     });
 

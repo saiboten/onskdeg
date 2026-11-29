@@ -1,3 +1,4 @@
+import { NEWS_FEED_LENGTH } from "../../constants";
 import { ComponentProps, Suspense, useEffect, useState } from "react";
 import { Wish } from "./Wish";
 import firebase from "../firebase/firebase";
@@ -127,7 +128,7 @@ export const YourWishList = ({ uid, firebaseUser }: Props) => {
       });
 
       await groupRef.update({
-        newsFeed: newsFeed?.slice(0, 5) ?? [],
+        newsFeed: newsFeed?.slice(0, NEWS_FEED_LENGTH) ?? [],
       });
     });
 

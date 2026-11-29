@@ -1,3 +1,4 @@
+import { NEWS_FEED_LENGTH } from "../../constants";
 import React, { useState } from "react";
 import { Wish as WishType, Child, NewsEntryType } from "../../types/types";
 import { StyledInput } from "../common/StyledInput";
@@ -84,7 +85,7 @@ export const YourChild = ({ child, myUid }: Props) => {
       });
 
       await groupRef.update({
-        newsFeed: newsFeed?.slice(0, 5) ?? [],
+        newsFeed: newsFeed?.slice(0, NEWS_FEED_LENGTH) ?? [],
       });
     });
 
