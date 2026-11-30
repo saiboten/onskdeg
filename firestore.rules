@@ -1,0 +1,61 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function wishPath(id) { return /databases/$(database)/documents/wish/$(id); }
+
+    // No catch-all: rules are OR'ed, so one would override everything below.
+
+    // Unchanged behaviour, just requires login.
+    match /user/{id} { allow read, write: if signedIn(); }
+    match /settings/{id} { allow read, write: if signedIn(); }
+    match /groups/{id} { allow read, write: if signedIn(); }
+    match /invites/{id} { allow read, write: if signedIn(); }
+    match /wish/{id} { allow read, write: if signedIn(); }
+    match /question/{id} { allow read, write: if signedIn(); }
+    match /notifications/{id} { allow read, write: if signedIn(); }
+    match /secretSanta/{id} { allow read, write: if signedIn(); }
+
+    // Doc id == wish id. You can't read purchases of your own wishes until
+    // you've marked the wish as received. Decided from the wish only, never
+    // from the purchase doc, so a denied read doesn't reveal whether
+    // something was bought.
+    match /purchase/{wishId} {
+      function allowed() {
+        return !exists(wishPath(wishId))
+          || get(wishPath(wishId)).data.owner != me()
+          || get(wishPath(wishId)).data.get('received', false) == true;
+      }
+      allow get: if signedIn() && allowed();
+      // "Mine kjøp" queries where checkedBy == me.
+      allow list: if signedIn() && resource.data.checkedBy == me();
+      // Writes are blocked too: whether an update succeeds or fails with
+      // "not found" would also tell you if something was bought.
+      allow create, update: if signedIn() && allowed();
+      // Deleting your own wish also deletes its purchase, in one batch.
+      allow delete: if signedIn()
+        && (allowed() || !existsAfter(wishPath(wishId)));
+    }
+
+    // Only the giver may see who they drew (queried by giver == me).
+    match /secretSantaAssignment/{id} {
+      allow read: if signedIn() && resource.data.giver == me();
+      allow write: if signedIn();
+    }
+
+    match /buyList/{id} {
+      // Lists from before sharing have only an owner.
+      function isMember() {
+        return resource.data.owner == me()
+          || me() in resource.data.get('members', []);
+      }
+      allow read: if signedIn() && isMember();
+      allow create: if signedIn()
+        && request.resource.data.owner == me()
+        && me() in request.resource.data.members;
+      allow update: if signedIn() && isMember();
+      allow delete: if signedIn() && resource.data.owner == me();
+    }
+  }
+}
