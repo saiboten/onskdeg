@@ -204,7 +204,7 @@ export function OtherWishDetail({ myUid }: { myUid: string }) {
                 {isTaken ? "Angre kjøp" : "Marker som kjøpt"}
               </button>
             </div>
-            {!wish.archived && wish.suggestedBy !== myUid && (
+            {!wish.archived && (
               <div>
                 <AddToBuyList
                   wishId={wish.id}

@@ -26,6 +26,7 @@ import {
   restoreWish,
 } from "../../services/wishArchive";
 import { ReceivedDialog } from "./ReceivedDialog";
+import { AddToBuyList } from "../buylist/AddToBuyList";
 import { generateWishDescription } from "../../services/ai";
 import {
   Archive,
@@ -434,6 +435,14 @@ export function YourWishDetails() {
                       )}
                       Jeg fikk denne!
                     </Button>
+                  )}
+                  {/* Your suggestion for someone else: you may want to buy it. */}
+                  {wish.isSuggestion && me && uid !== me && (
+                    <AddToBuyList
+                      wishId={wish.id}
+                      wishOwner={uid ?? ""}
+                      myUid={me}
+                    />
                   )}
                   <BorderButton onClick={() => setConfirmDelete(true)}>
                     <Trash2 size={18} />

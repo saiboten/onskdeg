@@ -187,14 +187,12 @@ const OtherWish = ({ wishInfo, user, myUid }: P) => {
                 </IconButton>
               ))}
 
-            {!wishSuggestedByMe && (
-              <AddToBuyList
-                variant="icon"
-                wishId={wishInfo.id}
-                wishOwner={user}
-                myUid={myUid}
-              />
-            )}
+            <AddToBuyList
+              variant="icon"
+              wishId={wishInfo.id}
+              wishOwner={user}
+              myUid={myUid}
+            />
 
             <button
               type="button"
