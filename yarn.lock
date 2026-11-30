@@ -418,6 +418,11 @@
     "@firebase/util" "1.15.3"
     tslib "^2.1.0"
 
+"@firebase/rules-unit-testing@^6.0.0":
+  version "6.0.0"
+  resolved "https://registry.npmjs.org/@firebase/rules-unit-testing/-/rules-unit-testing-6.0.0.tgz"
+  integrity sha512-BsBqAoClN55cj9rVIruzA1vHzxl2WyS2+G/r93hjp7wM0UatlVHblvp5SPLCKylWBFMHWL4/JdFnFnYwrLdJjg==
+
 "@firebase/storage-compat@0.4.6":
   version "0.4.6"
   resolved "https://registry.npmjs.org/@firebase/storage-compat/-/storage-compat-0.4.6.tgz"
@@ -1256,7 +1261,7 @@ firebase-admin@^14.5.1:
     "@google-cloud/firestore" "^9.1.0"
     "@google-cloud/storage" "^8.1.0"
 
-firebase@^13.4.0:
+firebase@^13.0.0, firebase@^13.4.0:
   version "13.4.0"
   resolved "https://registry.npmjs.org/firebase/-/firebase-13.4.0.tgz"
   integrity sha512-4B7M7U7eOF4cEaQgmooXNwCm7zAJEuPs+YJdZaGUCe9AGRuZ7Mo5OQhTzlT60Ncr/f3vQsefsxvzJCFK61GM6w==

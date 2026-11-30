@@ -16,6 +16,7 @@
     "typescript": "^7.0.2"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@playwright/test": "^1.65.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.6",
@@ -36,7 +37,8 @@
     "preview": "vite preview",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "tsc": "tsc"
+    "tsc": "tsc",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-onskdeg-rules \"tsx --test tests/firestore-rules.test.ts\""
   },
   "browserslist": [
     ">0.2%",

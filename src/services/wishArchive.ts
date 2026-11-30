@@ -40,16 +40,21 @@ export async function markReceived(
 }
 
 /**
- * "Jeg fikk denne!": if someone marked the wish as bought, it's marked as
- * received from them right away and this returns true. Otherwise nothing is
- * changed and it returns false, so the caller can ask who gave it.
+ * "Jeg fikk denne!": marks the wish as received. If someone marked it as
+ * bought, they're recorded as the giver and this returns true. Otherwise it
+ * returns false, so the caller can ask who gave it.
+ *
+ * The security rules only let you read purchases of your own wishes once
+ * they're received, so the wish has to be marked first.
  */
 export async function markReceivedIfBought(wishId: string, owner: string) {
+  await markReceived(wishId, owner, undefined);
   const purchase = (
     await firebase.firestore().collection("purchase").doc(wishId).get()
   ).data();
   if (!purchase?.checked) return false;
-  await markReceived(wishId, owner, purchase.checkedBy);
+  await wishRef(wishId).update({ receivedFrom: purchase.checkedBy });
+  await invalidate(["wish", owner]);
   return true;
 }
 
