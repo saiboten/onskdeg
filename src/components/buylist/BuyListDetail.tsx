@@ -1,4 +1,4 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, Suspense, useState } from "react";
 import { Link as RouterLink, useNavigate, useParams } from "react-router-dom";
 import { useSuspenseQueries } from "@tanstack/react-query";
 import {
@@ -11,9 +11,14 @@ import {
   Pencil,
   ShoppingCart,
   Trash2,
+  Users,
   X,
 } from "lucide-react";
-import { useBuyList, visibleItems } from "../../hooks/useBuyLists";
+import {
+  useBuyList,
+  visibleItems,
+  visibleRecipients,
+} from "../../hooks/useBuyLists";
 import { purchaseQuery } from "../../hooks/usePurchase";
 import { wishesQuery } from "../../hooks/useWishes";
 import { userQuery, useUser } from "../../hooks/useUser";
@@ -21,9 +26,12 @@ import {
   deleteBuyList,
   removeFromBuyList,
   renameBuyList,
+  setRecipients,
   unshareBuyList,
 } from "../../services/buyList";
 import { ShareBuyList } from "./ShareBuyList";
+import { PeoplePicker } from "./PeoplePicker";
+import Loading from "../common/Loading";
 import { BuyList, BuyListItem, Purchase, User, Wish } from "../../types/types";
 import { cn } from "../../util/cn";
 import { displayWishName, formatPrice } from "../../util/format";
@@ -31,7 +39,7 @@ import { togglePurchase } from "../others/OtherWish";
 import { BorderButton, Button, DangerButton, IconButton } from "../common/Button";
 import { Container } from "../common/Container";
 import { StyledInput } from "../common/StyledInput";
-import { Avatar, EmptyState, PageHeader, WishThumb } from "../common/Page";
+import { Avatar, EmptyState, PageHeader, Panel, WishThumb } from "../common/Page";
 
 interface Row {
   item: BuyListItem;
@@ -316,7 +324,7 @@ const PersonGroup = ({
   list: BuyList;
   myUid: string;
 }) => {
-  const owner = rows[0].owner;
+  const { user: owner } = useUser(ownerUid);
   const active = rows.filter((r) => r.wish);
   const missing = active.filter((r) => !r.purchase.checked).length;
   const shared = list.members.length > 1;
@@ -332,7 +340,9 @@ const PersonGroup = ({
       ? `${missing} igjen å kjøpe`
       : mine > 0
         ? `${shared ? "Dere" : "Du"} har kjøpt ${mine}`
-        : `${shared ? "Dere" : "Du"} har ingen gave ennå – finn noe annet`;
+        : rows.length === 0
+          ? "Ingen ønsker valgt ennå – finn noe"
+          : `${shared ? "Dere" : "Du"} har ingen gave ennå – finn noe annet`;
 
   // Unbought first; otherwise keep the order they were added in.
   const sorted = [...rows].sort(
@@ -362,23 +372,87 @@ const PersonGroup = ({
         </span>
         <ChevronRight size={18} className="shrink-0 opacity-50" />
       </RouterLink>
-      <ul className="flex list-none flex-col gap-8">
-        {sorted.map((row) => (
-          <ItemRow key={row.item.wishId} row={row} list={list} myUid={myUid} />
-        ))}
-      </ul>
+      {sorted.length > 0 && (
+        <ul className="flex list-none flex-col gap-8">
+          {sorted.map((row) => (
+            <ItemRow key={row.item.wishId} row={row} list={list} myUid={myUid} />
+          ))}
+        </ul>
+      )}
     </section>
+  );
+};
+
+/** Choose who the list is for. */
+const EditPeople = ({ list, myUid }: { list: BuyList; myUid: string }) => {
+  const [editing, setEditing] = useState(false);
+  // Keep yourself (hidden from you) if someone else on a shared list added you.
+  const [selected, setSelected] = useState(
+    list.recipients.filter((r) => r !== myUid),
+  );
+  const [saving, setSaving] = useState(false);
+
+  if (!editing) {
+    return (
+      <BorderButton type="button" onClick={() => setEditing(true)}>
+        <Users size={18} />
+        Velg personer
+      </BorderButton>
+    );
+  }
+
+  async function save() {
+    setSaving(true);
+    try {
+      const hidden = list.recipients.filter((r) => r === myUid);
+      await setRecipients(list, [...selected, ...hidden]);
+      setEditing(false);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Panel className="flex flex-col gap-16">
+      <p className="font-semibold">Hvem skal du kjøpe til?</p>
+      <Suspense fallback={<Loading />}>
+        <PeoplePicker
+          myUid={myUid}
+          selected={selected}
+          onChange={setSelected}
+          disabled={saving}
+        />
+      </Suspense>
+      <p className="text-[1.3rem] opacity-70">
+        Personer du har lagt til ønsker for, vises uansett.
+      </p>
+      <div className="flex gap-8">
+        <Button type="button" onClick={save} disabled={saving}>
+          Lagre
+        </Button>
+        <BorderButton type="button" onClick={() => setEditing(false)}>
+          Avbryt
+        </BorderButton>
+      </div>
+    </Panel>
   );
 };
 
 const Items = ({ list, myUid }: { list: BuyList; myUid: string }) => {
   const rows = useRows(list, myUid);
+  const people = visibleRecipients(list, myUid);
 
-  if (rows.length === 0) {
+  if (people.length === 0) {
     return (
-      <EmptyState icon={<ListChecks size={32} />} title="Listen er tom">
-        Trykk «Legg i kjøpsliste» på ønskene til andre for å legge dem til.
-      </EmptyState>
+      <>
+        <EmptyState icon={<ListChecks size={32} />} title="Listen er tom">
+          Velg hvem du skal kjøpe til, eller trykk «Legg i kjøpsliste» på
+          ønskene til andre.
+        </EmptyState>
+        <div className="mt-16">
+          <EditPeople list={list} myUid={myUid} />
+        </div>
+      </>
     );
   }
 
@@ -397,8 +471,8 @@ const Items = ({ list, myUid }: { list: BuyList; myUid: string }) => {
       !list.members.includes(r.purchase.checkedBy ?? ""),
   ).length;
 
-  // One group per person, in the order they were first added.
-  const groups = new Map<string, Row[]>();
+  // One group per person: chosen people first, also those without wishes yet.
+  const groups = new Map<string, Row[]>(people.map((p) => [p, []]));
   for (const row of rows) {
     const owner = row.item.wishOwner;
     groups.set(owner, [...(groups.get(owner) ?? []), row]);
@@ -406,7 +480,9 @@ const Items = ({ list, myUid }: { list: BuyList; myUid: string }) => {
 
   return (
     <>
-      <p className="mb-8 text-[1.5rem] opacity-70">{summary.join(" · ")}</p>
+      {active.length > 0 && (
+        <p className="mb-8 text-[1.5rem] opacity-70">{summary.join(" · ")}</p>
+      )}
       {takenByOthers > 0 && (
         <p className="text-[1.5rem] font-semibold text-negative">
           {takenByOthers === 1
@@ -424,6 +500,9 @@ const Items = ({ list, myUid }: { list: BuyList; myUid: string }) => {
             myUid={myUid}
           />
         ))}
+      </div>
+      <div className="mt-24">
+        <EditPeople list={list} myUid={myUid} />
       </div>
     </>
   );

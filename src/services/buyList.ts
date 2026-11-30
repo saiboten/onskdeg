@@ -8,12 +8,17 @@ const collection = () => firebase.firestore().collection("buyList");
 const refresh = () => invalidate(["buyList"]);
 
 /** Creates an empty buy list and resolves to its id. */
-export async function createBuyList(owner: string, name: string) {
+export async function createBuyList(
+  owner: string,
+  name: string,
+  recipients: string[] = [],
+) {
   const ref = collection().doc();
   const list: BuyList = {
     id: ref.id,
     owner,
     members: [owner],
+    recipients,
     name: name.trim(),
     createdAt: firebase.firestore.Timestamp.now(),
     items: [],
@@ -25,6 +30,11 @@ export async function createBuyList(owner: string, name: string) {
 
 export async function renameBuyList(list: BuyList, name: string) {
   await collection().doc(list.id).update({ name: name.trim() });
+  refresh();
+}
+
+export async function setRecipients(list: BuyList, recipients: string[]) {
+  await collection().doc(list.id).update({ recipients });
   refresh();
 }
 
@@ -62,29 +72,41 @@ export async function unshareBuyList(list: BuyList, uid: string) {
   refresh();
 }
 
-/** Reads the list's items, lets `change` edit them and writes them back. */
+/** Reads the list, lets `change` edit its items and writes them back. */
 async function updateItems(
   listId: string,
   change: (items: BuyListItem[]) => BuyListItem[],
+  /** Someone to add to the recipients, if not already there. */
+  recipient?: string,
 ) {
   const ref = collection().doc(listId);
   await firebase.firestore().runTransaction(async (tx) => {
     const doc = await tx.get(ref);
     const list = doc.data() as BuyList | undefined;
     if (!list) throw new Error(`Buy list ${listId} not found`);
-    tx.update(ref, { items: change(list.items ?? []) });
+    const recipients = list.recipients ?? [];
+    tx.update(ref, {
+      items: change(list.items ?? []),
+      ...(recipient && !recipients.includes(recipient)
+        ? { recipients: [...recipients, recipient] }
+        : {}),
+    });
   });
   refresh();
 }
 
+/** Adds a wish, and its owner to the people you're buying for. */
 export function addToBuyList(listId: string, wishId: string, wishOwner: string) {
-  return updateItems(listId, (items) =>
-    items.some((item) => item.wishId === wishId)
-      ? items
-      : [
-          ...items,
-          { wishId, wishOwner, addedAt: firebase.firestore.Timestamp.now() },
-        ],
+  return updateItems(
+    listId,
+    (items) =>
+      items.some((item) => item.wishId === wishId)
+        ? items
+        : [
+            ...items,
+            { wishId, wishOwner, addedAt: firebase.firestore.Timestamp.now() },
+          ],
+    wishOwner,
   );
 }
 

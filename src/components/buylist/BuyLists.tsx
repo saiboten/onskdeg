@@ -1,8 +1,15 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, Suspense, useState } from "react";
+import Loading from "../common/Loading";
+import { PeoplePicker } from "./PeoplePicker";
 import { useNavigate } from "react-router-dom";
 import { useSuspenseQueries } from "@tanstack/react-query";
 import { ListChecks, Plus, Users } from "lucide-react";
-import { useBuyLists, visibleItems } from "../../hooks/useBuyLists";
+import {
+  useBuyLists,
+  visibleItems,
+  visibleRecipients,
+} from "../../hooks/useBuyLists";
+import { userQuery } from "../../hooks/useUser";
 import { purchaseQuery } from "../../hooks/usePurchase";
 import { createBuyList } from "../../services/buyList";
 import { BuyList } from "../../types/types";
@@ -21,12 +28,19 @@ const BuyListRow = ({ list, myUid }: { list: BuyList; myUid: string }) => {
     (p) => p.data.checked && !list.members.includes(p.data.checkedBy ?? ""),
   ).length;
   const total = items.length;
-  const status =
+  const people = useSuspenseQueries({
+    queries: visibleRecipients(list, myUid).map(userQuery),
+  }).map((p) => p.data.name ?? "Ukjent");
+  const status = [
+    people.length > 0 && `Til ${people.join(", ")}`,
     total === 0
-      ? "Tom"
+      ? "Ingen ønsker ennå"
       : bought === total
         ? `Alt kjøpt (${total})`
-        : `${bought} av ${total} kjøpt`;
+        : `${bought} av ${total} kjøpt`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <LinkRow
@@ -62,6 +76,7 @@ const BuyListRow = ({ list, myUid }: { list: BuyList; myUid: string }) => {
 export const BuyLists = ({ uid }: { uid: string }) => {
   const { buyLists } = useBuyLists(uid);
   const [name, setName] = useState("");
+  const [recipients, setRecipients] = useState<string[]>([]);
   const [creating, setCreating] = useState(false);
   const navigate = useNavigate();
 
@@ -70,7 +85,7 @@ export const BuyLists = ({ uid }: { uid: string }) => {
     if (!name.trim()) return;
     setCreating(true);
     try {
-      const id = await createBuyList(uid, name);
+      const id = await createBuyList(uid, name, recipients);
       navigate(`/buylists/${id}`);
     } finally {
       setCreating(false);
@@ -86,19 +101,38 @@ export const BuyLists = ({ uid }: { uid: string }) => {
       />
 
       <Section title="Ny kjøpsliste">
-        <form onSubmit={handleCreate} className="flex gap-8">
-          <StyledInput
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder={`F.eks. Jul ${new Date().getFullYear()}`}
-            maxLength={60}
-            aria-label="Navn på kjøpslisten"
-          />
-          <Button type="submit" disabled={creating || !name.trim()} className="h-48">
-            <Plus size={18} />
-            Opprett
-          </Button>
-        </form>
+        <Panel>
+          <form onSubmit={handleCreate} className="flex flex-col gap-16">
+            <StyledInput
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={`F.eks. Jul ${new Date().getFullYear()}`}
+              maxLength={60}
+              aria-label="Navn på kjøpslisten"
+            />
+            <div>
+              <p className="mb-8 text-[1.4rem] font-semibold">
+                Hvem skal du kjøpe til?
+              </p>
+              <Suspense fallback={<Loading />}>
+                <PeoplePicker
+                  myUid={uid}
+                  selected={recipients}
+                  onChange={setRecipients}
+                  disabled={creating}
+                />
+              </Suspense>
+            </div>
+            <Button
+              type="submit"
+              disabled={creating || !name.trim()}
+              className="self-start"
+            >
+              <Plus size={18} />
+              Opprett liste
+            </Button>
+          </form>
+        </Panel>
       </Section>
 
       <Section title="Dine lister">

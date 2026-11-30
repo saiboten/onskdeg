@@ -3,10 +3,22 @@ import firebase from "../components/firebase/firebase";
 import { BuyList, BuyListItem } from "../types/types";
 
 const withDefaults = (data: firebase.firestore.DocumentData): BuyList => {
-  const list = { items: [], ...data } as unknown as BuyList;
+  const list = { items: [], recipients: [], ...data } as unknown as BuyList;
   // Lists from before sharing have no members field.
   return { ...list, members: list.members ?? [list.owner] };
 };
+
+/**
+ * The people `uid` sees on the list: chosen recipients first, then anyone
+ * else whose wishes were added. Never `uid` themselves (no spoilers).
+ */
+export const visibleRecipients = (list: BuyList, uid: string): string[] =>
+  [
+    ...new Set([
+      ...list.recipients,
+      ...list.items.map((item) => item.wishOwner),
+    ]),
+  ].filter((r) => r !== uid);
 
 async function fetchBuyLists(uid: string): Promise<BuyList[]> {
   if (!uid) return [];

@@ -158,6 +158,8 @@ export interface BuyList {
   owner: string;
   /** Everyone who can see and use the list, owner included. */
   members: string[];
+  /** The people you're buying gifts for (uids), in the order chosen. */
+  recipients: string[];
   name: string;
   createdAt: firebase.firestore.Timestamp;
   items: BuyListItem[];
