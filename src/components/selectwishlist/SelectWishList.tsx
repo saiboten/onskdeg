@@ -2,7 +2,13 @@ import { formatDistanceToNow } from "date-fns";
 import { nb } from "date-fns/locale";
 import { Link as RouterLink, useSearchParams } from "react-router-dom";
 import { useSuspenseQueries } from "@tanstack/react-query";
-import { ChevronRight, Plus, Settings, Users } from "lucide-react";
+import {
+  ChevronRight,
+  ListChecks,
+  Plus,
+  Settings,
+  Users,
+} from "lucide-react";
 import { Container } from "../common/Container";
 import { NewsEntryType } from "../../types/types";
 import { userQuery, useUser } from "../../hooks/useUser";
@@ -10,7 +16,14 @@ import { useKohort } from "../../hooks/useKohort";
 import { UnstyledLink } from "../common/Link";
 import { borderButton, filledButton } from "../common/Button";
 import { TabContainer, Tab } from "../common/Tabs";
-import { Avatar, EmptyState, PageHeader, Panel, Section } from "../common/Page";
+import {
+  Avatar,
+  EmptyState,
+  LinkRow,
+  PageHeader,
+  Panel,
+  Section,
+} from "../common/Page";
 import { displayUrl, isUrl } from "../../util/format";
 
 const MemberGrid = ({ members, uid }: { members: string[]; uid: string }) => {
@@ -152,6 +165,16 @@ export const GroupUsers = ({
         description="Velg hvem du vil se ønskene til."
       >
         <MemberGrid members={kohort.members} uid={uid} />
+      </Section>
+      <Section>
+        <Panel className="p-8 sm:p-8">
+          <LinkRow
+            to="/buylists"
+            icon={<ListChecks size={18} />}
+            label="Kjøpslister"
+            description="Ønsker du har tenkt å kjøpe"
+          />
+        </Panel>
       </Section>
       <Section title="Siste nytt">
         <Panel className="py-6 sm:py-8">

@@ -141,3 +141,24 @@ export interface Kohort {
 export interface SecretSantaExclusion {
   members: string[];
 }
+
+/** A wish someone has put on one of their buy lists. */
+export interface BuyListItem {
+  wishId: string;
+  wishOwner: string;
+  addedAt: firebase.firestore.Timestamp;
+}
+
+/**
+ * A private, named list of other people's wishes you plan to buy,
+ * e.g. "Jul 2026". Bought state is the shared purchase, not stored here.
+ */
+export interface BuyList {
+  id: string;
+  owner: string;
+  /** Everyone who can see and use the list, owner included. */
+  members: string[];
+  name: string;
+  createdAt: firebase.firestore.Timestamp;
+  items: BuyListItem[];
+}

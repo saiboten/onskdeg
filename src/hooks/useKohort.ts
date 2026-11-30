@@ -27,11 +27,13 @@ async function fetchKohort(groupId: string): Promise<Kohort> {
   };
 }
 
+export const kohortQuery = (groupId: string) => ({
+  queryKey: ["groups", groupId],
+  queryFn: () => fetchKohort(groupId),
+});
+
 export function useKohort(groupId: string) {
-  const { data, error } = useSuspenseQuery({
-    queryKey: ["groups", groupId],
-    queryFn: () => fetchKohort(groupId),
-  });
+  const { data, error } = useSuspenseQuery(kohortQuery(groupId));
   return {
     kohort: data,
     isLoading: false,

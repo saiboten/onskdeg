@@ -21,6 +21,7 @@ import { deleteWish } from "../../services/wishArchive";
 import { displayUrl, displayWishName, formatPrice } from "../../util/format";
 import { useSettings } from "../../hooks/useSettings";
 import { IconButton } from "../common/Button";
+import { AddToBuyList } from "../buylist/AddToBuyList";
 
 /** Flips the purchase state of a wish. Resolves to true if it is now bought. */
 export async function togglePurchase(
@@ -185,6 +186,15 @@ const OtherWish = ({ wishInfo, user, myUid }: P) => {
                   <Trash2 size={20} />
                 </IconButton>
               ))}
+
+            {!wishSuggestedByMe && (
+              <AddToBuyList
+                variant="icon"
+                wishId={wishInfo.id}
+                wishOwner={user}
+                myUid={myUid}
+              />
+            )}
 
             <button
               type="button"

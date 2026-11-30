@@ -28,11 +28,13 @@ async function fetchWishes(userId: string): Promise<Wish[]> {
   return wishes.reverse();
 }
 
+export const wishesQuery = (user: string) => ({
+  queryKey: ["wish", user],
+  queryFn: () => fetchWishes(user),
+});
+
 export function useWishes(user: string) {
-  const { data, error } = useSuspenseQuery({
-    queryKey: ["wish", user],
-    queryFn: () => fetchWishes(user),
-  });
+  const { data, error } = useSuspenseQuery(wishesQuery(user));
 
   return {
     /** Active wishes; archived and received ones are left out. */

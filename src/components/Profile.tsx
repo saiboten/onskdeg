@@ -4,6 +4,7 @@ import { Container } from "./common/Container";
 import { BorderButton, DangerButton } from "./common/Button";
 import { Checkbox } from "./common/Checkbox";
 import {
+  ListChecks,
   LogOut,
   PartyPopper,
   Settings,
@@ -69,6 +70,12 @@ export const Profile = ({ uid }: { uid: string }) => {
       <Section>
         <Panel className="p-8 sm:p-8">
           <Divided>
+            <LinkRow
+              to="/buylists"
+              icon={<ListChecks size={18} />}
+              label="Kjøpslister"
+              description="Planlegg hva du skal kjøpe, f.eks. til jul"
+            />
             <LinkRow
               to="/mypurchases"
               icon={<ShoppingCart size={18} />}

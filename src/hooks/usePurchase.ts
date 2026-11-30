@@ -21,11 +21,13 @@ async function fetchPurchase(purchaseId: string): Promise<Purchase> {
   };
 }
 
+export const purchaseQuery = (purchaseId: string) => ({
+  queryKey: ["purchase", purchaseId],
+  queryFn: () => fetchPurchase(purchaseId),
+});
+
 export function usePurchase(purchaseId: string) {
-  const { data, error } = useSuspenseQuery({
-    queryKey: ["purchase", purchaseId],
-    queryFn: () => fetchPurchase(purchaseId),
-  });
+  const { data, error } = useSuspenseQuery(purchaseQuery(purchaseId));
   return {
     purchase: data,
     isLoading: false,

@@ -25,6 +25,8 @@ import { DeleteMe } from "./components/DeleteMe";
 import { ChildAdmin } from "./components/settings/ChildAdmin";
 import ScrollToTop from "./components/ScrollToTop";
 import { MyPurchases } from "./components/MyPurchases";
+import { BuyLists } from "./components/buylist/BuyLists";
+import { BuyListDetail } from "./components/buylist/BuyListDetail";
 import { FixWishes } from "./components/FixWishes";
 import { Profile } from "./components/Profile";
 import { useQuery } from "@tanstack/react-query";
@@ -142,6 +144,11 @@ const App = () => {
             <Route
               path="/mypurchases"
               element={<MyPurchases uid={uid} />}
+            ></Route>
+            <Route path="/buylists" element={<BuyLists uid={uid} />}></Route>
+            <Route
+              path="/buylists/:id"
+              element={<BuyListDetail myUid={uid} />}
             ></Route>
             <Route
               path="/other/:uid/:wishid"

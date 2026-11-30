@@ -16,6 +16,7 @@ import { EmptyState, PageHeader, Panel, Section } from "../common/Page";
 import { displayUrl, displayWishName, formatPrice } from "../../util/format";
 import { cn } from "../../util/cn";
 import { togglePurchase } from "./OtherWish";
+import { AddToBuyList } from "../buylist/AddToBuyList";
 import {
   Archive,
   ExternalLink,
@@ -203,6 +204,15 @@ export function OtherWishDetail({ myUid }: { myUid: string }) {
                 {isTaken ? "Angre kjøp" : "Marker som kjøpt"}
               </button>
             </div>
+            {!wish.archived && wish.suggestedBy !== myUid && (
+              <div>
+                <AddToBuyList
+                  wishId={wish.id}
+                  wishOwner={uid ?? ""}
+                  myUid={myUid}
+                />
+              </div>
+            )}
             {isTaken && !showPurchaser && (
               <button
                 type="button"
