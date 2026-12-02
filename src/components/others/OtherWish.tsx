@@ -136,7 +136,7 @@ const OtherWish = ({ wishInfo, user, myUid }: P) => {
               className="mt-3 shrink-0 opacity-70"
               aria-label="Hemmelig forslag"
             >
-              <title>Hemmelig forslag – bare du ser det</title>
+              <title>Hemmelig forslag</title>
             </Lock>
           )}
           <span className="line-clamp-2">{displayWishName(wishInfo.name)}</span>

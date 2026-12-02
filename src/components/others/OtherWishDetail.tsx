@@ -91,6 +91,7 @@ export function OtherWishDetail({ myUid }: { myUid: string }) {
     wish.date &&
       `Lagt inn ${format(wish.date.toDate(), "d. MMMM yyyy", { locale: nb })}`,
     wish.isSuggestion && "Forslag",
+    wish.secret && "Hemmelig",
   ]
     .filter(Boolean)
     .join(" · ");

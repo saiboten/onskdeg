@@ -25,11 +25,30 @@ async function fetchWishes(userId: string): Promise<Wish[]> {
     ...doc.data(),
   }));
 
-  // Secret suggestions are only for the person who made them.
   const me = firebase.auth().currentUser?.uid;
-  return wishes
-    .filter((wish) => !wish.secret || wish.suggestedBy === me)
-    .reverse();
+  const hiddenSecrets = wishes.some(
+    (wish) => wish.secret && wish.suggestedBy !== me,
+  );
+  // A child's parents share secret suggestions they make for the child.
+  const parents: string[] = hiddenSecrets ? await fetchParents(userId) : [];
+
+  return wishes.filter((wish) => canSee(wish, me, parents)).reverse();
+}
+
+async function fetchParents(userId: string): Promise<string[]> {
+  const doc = await firebase.firestore().collection("user").doc(userId).get();
+  return doc.data()?.parent ?? [];
+}
+
+/**
+ * Secret suggestions are only for the person who made them, and, on a
+ * child's list, for the child's other parents when a parent made them.
+ */
+function canSee(wish: Wish, me: string | undefined, parents: string[]) {
+  if (!wish.secret || wish.suggestedBy === me) return true;
+  return (
+    !!me && parents.includes(me) && parents.includes(wish.suggestedBy ?? "")
+  );
 }
 
 export const wishesQuery = (user: string) => ({

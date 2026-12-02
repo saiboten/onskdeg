@@ -9,7 +9,7 @@ import { useUser } from "../../hooks/useUser";
 import { Avatar, EmptyState, PageHeader, Panel, Section } from "../common/Page";
 import { StyledInput } from "../common/StyledInput";
 import firebase from "../firebase/firebase";
-import { NewsEntryType, Wish } from "../../types/types";
+import { Child, NewsEntryType, Wish } from "../../types/types";
 import { StyledNotification } from "../common/StyledNotification";
 import { invalidate } from "../../queryClient";
 import {
@@ -183,7 +183,11 @@ export const OthersWishList = ({ myUid }: { myUid: string }) => {
             </div>
             <Checkbox
               label="Hemmelig forslag"
-              description="Bare du ser det, og det vises ikke i nyhetene. For ting du selv vil kjøpe uten at andre vet det."
+              description={
+                (user as Child | undefined)?.parent?.includes(myUid)
+                  ? "Bare du og de andre foreldrene ser det, og det vises ikke i nyhetene. For ting du selv vil kjøpe uten at andre vet det."
+                  : "Bare du ser det, og det vises ikke i nyhetene. For ting du selv vil kjøpe uten at andre vet det."
+              }
               name="secret"
               checked={secret}
               onChange={(e) => setSecret(e.target.checked)}
