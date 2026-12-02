@@ -16,9 +16,22 @@ import { BuyList } from "../../types/types";
 import { Container } from "../common/Container";
 import { Button } from "../common/Button";
 import { StyledInput } from "../common/StyledInput";
-import { Divided, EmptyState, LinkRow, PageHeader, Panel, Section } from "../common/Page";
+import {
+  Divided,
+  EmptyState,
+  LinkRow,
+  PageHeader,
+  Panel,
+  Section,
+} from "../common/Page";
 
-const BuyListRow = ({ list, myUid }: { list: BuyList; myUid: string }) => {
+export const BuyListRow = ({
+  list,
+  myUid,
+}: {
+  list: BuyList;
+  myUid: string;
+}) => {
   const items = visibleItems(list, myUid);
   const purchases = useSuspenseQueries({
     queries: items.map((item) => purchaseQuery(item.wishId)),
@@ -45,7 +58,9 @@ const BuyListRow = ({ list, myUid }: { list: BuyList; myUid: string }) => {
   return (
     <LinkRow
       to={`/buylists/${list.id}`}
-      icon={list.members.length > 1 ? <Users size={18} /> : <ListChecks size={18} />}
+      icon={
+        list.members.length > 1 ? <Users size={18} /> : <ListChecks size={18} />
+      }
       label={
         <>
           {list.name}
@@ -70,6 +85,18 @@ const BuyListRow = ({ list, myUid }: { list: BuyList; myUid: string }) => {
         )
       }
     />
+  );
+};
+
+/** Your newest buy list, for the top of "Mine ønsker". Nothing if none. */
+export const CurrentBuyList = ({ uid }: { uid: string }) => {
+  const { buyLists } = useBuyLists(uid);
+  const current = buyLists[0];
+  if (!current) return null;
+  return (
+    <Panel className="mb-24 p-8 sm:p-8">
+      <BuyListRow list={current} myUid={uid} />
+    </Panel>
   );
 };
 
@@ -137,7 +164,10 @@ export const BuyLists = ({ uid }: { uid: string }) => {
 
       <Section title="Dine lister">
         {buyLists.length === 0 ? (
-          <EmptyState icon={<ListChecks size={32} />} title="Ingen kjøpslister ennå">
+          <EmptyState
+            icon={<ListChecks size={32} />}
+            title="Ingen kjøpslister ennå"
+          >
             Opprett en liste over, og trykk «Legg i kjøpsliste» på ønskene til
             andre.
           </EmptyState>

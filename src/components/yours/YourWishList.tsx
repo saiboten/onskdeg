@@ -21,6 +21,7 @@ import {
 } from "../../services/wishFromLink";
 import { Notifications } from "./Notifications";
 import { SecretSantaBanner } from "./SecretSantaBanner";
+import { CurrentBuyList } from "../buylist/BuyLists";
 import { ImagePlus, PartyPopper, Plus, Sparkles } from "lucide-react";
 import { BorderButton, Button, borderButton } from "../common/Button";
 import { UnstyledLink } from "../common/Link";
@@ -174,6 +175,12 @@ export const YourWishList = ({ uid, firebaseUser }: Props) => {
       {isMe && (
         <Suspense fallback={null}>
           <SecretSantaBanner uid={uid} />
+        </Suspense>
+      )}
+
+      {isMe && (
+        <Suspense fallback={null}>
+          <CurrentBuyList uid={uid} />
         </Suspense>
       )}
 
