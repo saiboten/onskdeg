@@ -29,6 +29,8 @@ export interface Wish {
   deleted: boolean;
   isSuggestion: boolean;
   suggestedBy?: string;
+  /** A suggestion only its suggester can see, e.g. a gift they plan to buy. */
+  secret?: boolean;
   price?: number;
   date?: firebase.firestore.Timestamp;
   wishes?: any;

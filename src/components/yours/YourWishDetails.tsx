@@ -226,6 +226,7 @@ export function YourWishDetails() {
     wish.isSuggestion &&
       suggestedByUser?.name &&
       `Foreslått av ${suggestedByUser.name}`,
+    wish.secret && "Hemmelig – bare du ser det",
   ]
     .filter(Boolean)
     .join(" · ");

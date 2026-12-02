@@ -25,7 +25,11 @@ async function fetchWishes(userId: string): Promise<Wish[]> {
     ...doc.data(),
   }));
 
-  return wishes.reverse();
+  // Secret suggestions are only for the person who made them.
+  const me = firebase.auth().currentUser?.uid;
+  return wishes
+    .filter((wish) => !wish.secret || wish.suggestedBy === me)
+    .reverse();
 }
 
 export const wishesQuery = (user: string) => ({

@@ -8,6 +8,7 @@ import {
   Check,
   ExternalLink,
   Star,
+  Lock,
 } from "lucide-react";
 import { Wish, Purchase } from "../../types/types";
 import { useNavigate } from "react-router-dom";
@@ -128,6 +129,15 @@ const OtherWish = ({ wishInfo, user, myUid }: P) => {
               className="mt-3 shrink-0"
               aria-label="Favoritt"
             />
+          )}
+          {wishInfo.secret && (
+            <Lock
+              size={16}
+              className="mt-3 shrink-0 opacity-70"
+              aria-label="Hemmelig forslag"
+            >
+              <title>Hemmelig forslag – bare du ser det</title>
+            </Lock>
           )}
           <span className="line-clamp-2">{displayWishName(wishInfo.name)}</span>
         </h3>

@@ -18,6 +18,7 @@ import {
 } from "../../services/wishFromLink";
 import { Button } from "../common/Button";
 import { Plus } from "lucide-react";
+import { Checkbox } from "../common/Checkbox";
 
 interface Params {
   uid: string;
@@ -27,6 +28,7 @@ interface Params {
 export const OthersWishList = ({ myUid }: { myUid: string }) => {
   const [feedback, setFeedback] = useState("");
   const [suggestion, setSuggestion] = useState("");
+  const [secret, setSecret] = useState(false);
 
   const { uid } = useParams<Params>();
   const { user } = useUser(uid ?? "");
@@ -39,7 +41,9 @@ export const OthersWishList = ({ myUid }: { myUid: string }) => {
 
     const input = suggestion;
     if (!input.trim()) return;
+    const isSecret = secret;
     setSuggestion("");
+    setSecret(false);
     const { link, og: data } = await prefillFromInput(input);
 
     const newWish: Wish = {
@@ -53,6 +57,7 @@ export const OthersWishList = ({ myUid }: { myUid: string }) => {
       link: link || "",
       suggestedBy: myUid,
       date: firebase.firestore.Timestamp.now(),
+      ...(isSecret && { secret: true }),
     };
 
     const docRef = await firebase.firestore().collection("wish").add(newWish);
@@ -67,25 +72,29 @@ export const OthersWishList = ({ myUid }: { myUid: string }) => {
       });
     }
 
-    user?.groups.forEach(async (group) => {
-      const groupRef = firebase.firestore().collection("groups").doc(group);
-      const groupData = await groupRef.get();
+    // Secret suggestions stay out of the news feed.
+    if (!isSecret)
+      user?.groups.forEach(async (group) => {
+        const groupRef = firebase.firestore().collection("groups").doc(group);
+        const groupData = await groupRef.get();
 
-      const newsFeed: NewsEntryType[] = groupData.data()?.newsFeed ?? [];
-      newsFeed.unshift({
-        isSuggestion: true,
-        suggestedBy: myUid,
-        user: uid ?? "",
-        wishId: docRef.id,
-        date: firebase.firestore.Timestamp.now(),
+        const newsFeed: NewsEntryType[] = groupData.data()?.newsFeed ?? [];
+        newsFeed.unshift({
+          isSuggestion: true,
+          suggestedBy: myUid,
+          user: uid ?? "",
+          wishId: docRef.id,
+          date: firebase.firestore.Timestamp.now(),
+        });
+
+        await groupRef.update({
+          newsFeed: newsFeed?.slice(0, NEWS_FEED_LENGTH) ?? [],
+        });
       });
 
-      await groupRef.update({
-        newsFeed: newsFeed?.slice(0, NEWS_FEED_LENGTH) ?? [],
-      });
-    });
-
-    setFeedback(`La til forslag ${data.title || input}`);
+    setFeedback(
+      `La til ${isSecret ? "hemmelig forslag" : "forslag"} ${data.title || input}`,
+    );
     invalidate(["wish", uid]);
 
     setTimeout(() => {
@@ -153,26 +162,32 @@ export const OthersWishList = ({ myUid }: { myUid: string }) => {
         description={`Tips de andre om gaveideer. ${user?.name ?? "Personen"} ser ikke forslagene.`}
       >
         <Panel className="mb-12">
-          <form
-            className="flex items-center gap-8"
-            onSubmit={handleAddSuggestion}
-          >
-            <StyledInput
-              type="text"
-              aria-label="Nytt forslag"
-              placeholder="Skriv et forslag eller lim inn en lenke"
-              value={suggestion}
-              onChange={(e) => setSuggestion(e.target.value)}
+          <form className="flex flex-col gap-12" onSubmit={handleAddSuggestion}>
+            <div className="flex items-center gap-8">
+              <StyledInput
+                type="text"
+                aria-label="Nytt forslag"
+                placeholder="Skriv et forslag eller lim inn en lenke"
+                value={suggestion}
+                onChange={(e) => setSuggestion(e.target.value)}
+              />
+              <Button
+                className="h-48 shrink-0 px-16 max-[450px]:w-48 max-[450px]:px-0"
+                type="submit"
+                name="check"
+                aria-label="Legg til forslag"
+              >
+                <Plus size={22} />
+                <span className="max-[450px]:hidden">Foreslå</span>
+              </Button>
+            </div>
+            <Checkbox
+              label="Hemmelig forslag"
+              description="Bare du ser det, og det vises ikke i nyhetene. For ting du selv vil kjøpe uten at andre vet det."
+              name="secret"
+              checked={secret}
+              onChange={(e) => setSecret(e.target.checked)}
             />
-            <Button
-              className="h-48 shrink-0 px-16 max-[450px]:w-48 max-[450px]:px-0"
-              type="submit"
-              name="check"
-              aria-label="Legg til forslag"
-            >
-              <Plus size={22} />
-              <span className="max-[450px]:hidden">Foreslå</span>
-            </Button>
           </form>
         </Panel>
 
